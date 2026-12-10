@@ -1,29 +1,27 @@
 
 import os
 from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    ContextTypes,
+)
 
-TOKEN = os.getenv("BOT_TOKEN")
+TOKEN = os.environ.get("BOT_TOKEN")
+RENDER_URL = os.environ.get("RENDER_EXTERNAL_URL")
+PORT = int(os.environ.get("PORT", "10000"))
+
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    message = """
-🤖 SMART ODDS AI
+    await update.message.reply_text(
+        "🤖 SMART ODDS AI\n\n"
+        "مرحباً بك!\n"
+        "مشروع تجريبي لتحليل الاحتمالات الرياضية.\n\n"
+        "📊 نعمل على تطوير التحليل الإحصائي.\n"
+        "⚠️ لا توجد ضمانات للربح.\n\n"
+        "اكتب /help للمساعدة."
+    )
 
-مرحباً بك!
-
-بوت لتحليل احتمالات المباريات رياضياً.
-
-📊 خصائص المشروع:
-• تحليل رياضي وإحصائي
-• اختيار رياضتين أو أكثر
-• حساب الاحتمالات المجمعة
-• تقارير باللغة العربية
-
-⚠️ التحليلات تجريبية ولا تضمن الربح.
-
-استخدم /help لمعرفة الأوامر.
-"""
-    await update.message.reply_text(message)
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
@@ -33,21 +31,31 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/about - معلومات المشروع"
     )
 
+
 async def about(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "SMART ODDS AI\n"
-        "مشروع تجريبي لتحليل الاحتمالات الرياضية."
+        "بوت تجريبي لتحليل الاحتمالات الرياضية."
     )
 
+
 def main():
-    if not TOKEN:
-        raise RuntimeError("BOT_TOKEN is missing")
+    if not TOKEN or not RENDER_URL:
+        raise RuntimeError("BOT_TOKEN or RENDER_EXTERNAL_URL is missing")
 
     app = Application.builder().token(TOKEN).build()
+
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("about", about))
-    app.run_polling()
+
+    app.run_webhook(
+        listen="0.0.0.0",
+        port=PORT,
+        url_path="telegram",
+        webhook_url=f"{RENDER_URL}/telegram",
+    )
+
 
 if __name__ == "__main__":
     main()
